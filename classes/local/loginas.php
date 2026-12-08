@@ -201,7 +201,7 @@ final class loginas {
      * @return void
      */
     public static function user_loggedout(\core\event\user_loggedout $event): void {
-        global $DB, $PAGE, $OUTPUT, $SITE;
+        global $DB;
 
         if (empty($event->other['sessionid'])) {
             return;
@@ -231,25 +231,15 @@ final class loginas {
             return;
         }
 
+        // The event is triggered before the session is terminated in require_logout(),
+        // the finally block there is not executed after redirect, so terminate the session here.
+        \core\session\manager::terminate_current();
+
         // Keep track of session id so that we can reuse the Incognito session if they do not close all windows.
         $DB->set_field('tool_muloginas_request', 'targetsid', session_id(), ['targetsid' => $sid, 'targetuserid' => $userid]);
 
-        $PAGE->set_pagelayout('login');
-        $PAGE->set_context(\context_system::instance());
-        $PAGE->set_url(new \moodle_url('/'));
-        $heading = get_string('info_heading', 'tool_muloginas', format_string($SITE->shortname));
-        $PAGE->set_heading($heading);
-
-        echo $OUTPUT->header();
-
-        echo $OUTPUT->heading($heading);
-
-        echo '<div class="alert alert-warning">';
-        echo get_string('logoutinfo', 'tool_muloginas');
-        echo '</div>';
-
-        echo $OUTPUT->footer();
-        die();
+        // The session is closed now, so show the info on a separate page.
+        redirect(new \moodle_url('/admin/tool/muloginas/loggedout.php'));
     }
 
     /**
