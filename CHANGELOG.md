@@ -12,6 +12,7 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 
 ### Changed
 
+- tool_mulib plugin is required
 - `tool/muloginas:loginas` capability is now defined in user context, it can be added to Tenant manager role
   to allow log in as members of their tenant (not granted by default)
 - Users with the capability below system level can log in as tenant members only, never as global users

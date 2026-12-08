@@ -78,7 +78,7 @@ final class token_create_test extends \advanced_testcase {
     }
 
     public function test_execute_tenant(): void {
-        if (!\core\plugin_manager::instance()->get_plugin_info('tool_mutenancy')) {
+        if (!\tool_mulib\local\mulib::is_mutenancy_available()) {
             $this->markTestSkipped('tool_mutenancy is not installed');
         }
 

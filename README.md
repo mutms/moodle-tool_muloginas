@@ -48,7 +48,9 @@ and avoiding the need to log back in afterwards.
 > This plugin is included in the [MuTMS distribution](https://github.com/mutms/mutms) —
 > no manual installation needed if you use the distribution.
 
-No other plugins are required.
+Required plugins:
+
+* [Additional tools library plugin](https://github.com/mutms/moodle-tool_mulib)
 
 ## Documentation
 

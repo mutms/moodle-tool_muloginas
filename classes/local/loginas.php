@@ -106,7 +106,7 @@ final class loginas {
         $syscontext = \context_system::instance();
 
         if (!has_capability('tool/muloginas:loginas', $syscontext, $user)) {
-            if (!class_exists(\tool_mutenancy\local\tenancy::class) || !\tool_mutenancy\local\tenancy::is_active()) {
+            if (!\tool_mulib\local\mulib::is_mutenancy_active()) {
                 return false;
             }
             $targettenantid = \tool_mutenancy\local\tenancy::get_user_tenantid($targetuser->id);
