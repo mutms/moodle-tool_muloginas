@@ -102,10 +102,10 @@ final class loginas {
     /**
      * Is this a valid Log-in-as request token?
      *
-     * NOTE: the request is always marked as used here.
+     * NOTE: the request is marked as used later in log_in_as().
      *
      * @param string $token
-     * @return array|null target user record
+     * @return array|null [target user, request, real user] or null if not valid
      */
     public static function validate_request(string $token): ?array {
         global $DB;
@@ -148,7 +148,7 @@ final class loginas {
     }
 
     /**
-     * Set up fake user session and log-in-as target user session.
+     * Log in as real user and then log in as target user in current (Incognito) session.
      *
      * @param stdClass $targetuser
      * @param stdClass $request
@@ -328,7 +328,7 @@ final class loginas {
         $params = ['cutoff' => time() - HOURSECS];
         $DB->delete_records_select('tool_muloginas_request', $select, $params);
 
-        // Delete very old sessions.
+        // Delete records of very old log-in-as sessions.
         $select = "timeused < :cutoff";
         $params = ['cutoff' => time() - DAYSECS * 3];
         $DB->delete_records_select('tool_muloginas_request', $select, $params);

@@ -14,7 +14,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Shows log-in-as dialog with instructions to right clock to open a new Incognito Window.
+ * Shows log-in-as dialog with instructions to right-click to open a new Incognito Window.
  *
  * @module      tool_muloginas/popup
  * @copyright   2025 Petr Skoda
