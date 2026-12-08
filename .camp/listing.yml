@@ -7,12 +7,32 @@
 #   description: |
 #     What the plugin does, and who it is for.
 name: Log in as via Incognito window
-summary: Enhances the standard Moodle™ LMS "Log in as" feature — fully open source under GPL 3.0, with no restrictions on commercial use. Part of the MuTMS suite.
+summary: Log in as other users in a new Incognito window while staying logged in as administrator. Part of the MuTMS suite.
+description: |
+  Opens "Log in as" sessions in a new Incognito window, so administrators stay
+  logged in in the main window. The Incognito window also prevents a common type
+  of attacks against the standard "Log in as".
+
+  - One-time links valid for a few seconds
+  - Optional notification of users when somebody logs in as them
+  - Cannot be used to gain dangerous site permissions
+  - Multi-tenancy support for tenant managers
+
+  Part of the [MuTMS suite](https://github.com/mutms) of open source plugins for Moodle™ LMS,
+  commercial support is available.
+screenshots:
+  - path: .camp/screenshots/popup.png
+    caption: Log in as dialog opened from the user profile page
+  - path: .camp/screenshots/logged-in.png
+    caption: Incognito window logged in as the selected user
+  - path: .camp/screenshots/settings.png
+    caption: Optional notification of target users
 # Disclosure labels — all that apply:
 #   fully-free | freemium | paid-service | external-account
 #   donation-supported | commercial-support-available
 labels:
   - fully-free
+  - commercial-support-available
 links:
   docs: https://github.com/mutms/moodle-tool_muloginas#readme
   issues: https://github.com/mutms/moodle-tool_muloginas/issues
