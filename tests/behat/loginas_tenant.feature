@@ -45,3 +45,8 @@ Feature: Test Log in as via Incognito window in tenants
   Scenario: Tenant member cannot Log in as other users
     Given I am on the "manager1" "user > profile" page logged in as student1
     Then I should not see "Log in as (via new Incognito window)"
+
+  Scenario: Tenant manager can Log in as member of own tenant
+    When I use "manager1" to log in as "student1"
+    And I click on "#user-menu-toggle" "css_element"
+    Then I should see "You are logged in as Prvni Student" in the "#usernavigation" "css_element"

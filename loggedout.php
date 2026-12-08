@@ -29,6 +29,8 @@
 /** @var core_renderer $OUTPUT */
 /** @var stdClass $SITE */
 
+// No login here, the log-in-as session was just terminated.
+// phpcs:ignore moodle.Files.RequireLogin.Missing
 require_once('../../../config.php');
 
 $PAGE->set_context(context_system::instance());
