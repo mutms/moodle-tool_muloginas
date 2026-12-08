@@ -181,6 +181,11 @@ final class loginas {
         }
 
         $DB->set_field('tool_muloginas_request', 'targetsid', $sid, ['id' => $request->id]);
+
+        if (get_config('tool_muloginas', 'notifytarget')) {
+            self::notify_target($targetuser, $user);
+        }
+
         $fullname = fullname($targetuser);
         $message = get_string('loggedinas', 'tool_muloginas', $fullname);
 
@@ -192,6 +197,44 @@ final class loginas {
         setcookie(self::COOKIE_NAME, '1', time() + DAYSECS, $CFG->sessioncookiepath, $CFG->sessioncookiedomain, $cookiesecure, $CFG->cookiehttponly);
 
         \core\notification::add($message, \core\output\notification::NOTIFY_SUCCESS);
+    }
+
+    /**
+     * Notify target user that somebody logged in as them.
+     *
+     * @param stdClass $targetuser
+     * @param stdClass $realuser
+     * @return void
+     */
+    public static function notify_target(stdClass $targetuser, stdClass $realuser): void {
+        global $SITE;
+
+        $oldlang = force_current_language($targetuser->lang);
+        try {
+            $a = (object)[
+                'realuser' => fullname($realuser),
+                'site' => format_string($SITE->fullname, true, ['context' => \context_system::instance(), 'escape' => false]),
+                'time' => userdate(time(), get_string('strftimedatetime', 'langconfig'), \core_date::get_user_timezone($targetuser)),
+            ];
+            $subject = get_string('notification_subject', 'tool_muloginas', $a);
+            $body = get_string('notification_body', 'tool_muloginas', $a);
+        } finally {
+            force_current_language($oldlang);
+        }
+
+        $message = new \core\message\message();
+        $message->component = 'tool_muloginas';
+        $message->name = 'loginas_notification';
+        $message->userfrom = \core_user::get_noreply_user();
+        $message->userto = $targetuser;
+        $message->subject = $subject;
+        $message->fullmessage = $body;
+        $message->fullmessageformat = FORMAT_PLAIN;
+        $message->fullmessagehtml = '<p>' . s($body) . '</p>';
+        $message->smallmessage = $body;
+        $message->notification = 1;
+
+        message_send($message);
     }
 
     /**

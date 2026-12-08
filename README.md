@@ -14,6 +14,7 @@ and avoiding the need to log back in afterwards.
 * "Log in as" opens in a new Incognito window — no repeated logins for administrators
 * Admin session remains active in the main window in parallel
 * Incognito mode isolates the "Log in as" session from normal LMS use
+* Unlike standard Moodle™ LMS, users can be notified when somebody logs in as them
 
 ## Known limitations
 
@@ -22,7 +23,6 @@ and avoiding the need to log back in afterwards.
 * Course-level "Log in as" is not supported
 * The generated link expires after fifteen seconds, which may be an accessibility concern
 * Mobile and tablet browsers may not be fully supported
-* Test coverage is minimal due to the inability to test Incognito sessions in Behat
 
 ## Requirements
 

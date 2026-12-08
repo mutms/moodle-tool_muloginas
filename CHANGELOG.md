@@ -6,6 +6,11 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 
 ## [Unreleased]
 
+### Added
+
+- Optional notification of target users when somebody logs in as them, disabled by default
+- Czech translation and AI-produced previews of German, French, Italian, Portuguese and Spanish translations
+
 ### Changed
 
 - `tool/muloginas:loginas` capability is now defined in user context, this allows tenant managers
@@ -14,7 +19,3 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 ### Fixed
 
 - log out from Incognito window did not terminate the log-in-as session, regression caused by MDL-84662 in Moodle 5.3.1
-
-### Added
-
-- Czech translation and AI-produced previews of German, French, Italian, Portuguese and Spanish translations

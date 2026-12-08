@@ -204,6 +204,59 @@ final class loginas_test extends \advanced_testcase {
         $this->assertSame($user1->id, $USER->realuser);
     }
 
+    public function test_log_in_as_notification(): void {
+        $_SERVER['HTTP_USER_AGENT'] = 'some browser';
+
+        $user1 = $this->getDataGenerator()->create_user(['firstname' => 'Real', 'lastname' => 'Manager']);
+        $user2 = $this->getDataGenerator()->create_user();
+        $user3 = $this->getDataGenerator()->create_user();
+
+        // Disabled by default.
+        $this->setUser($user1);
+        $request1 = loginas::create_request($user2->id);
+        $this->setUser(null);
+        [$targetuser, $request, $user] = loginas::validate_request($request1->token);
+        $sink = $this->redirectMessages();
+        loginas::log_in_as($targetuser, $request, $user);
+        $this->assertCount(0, $sink->get_messages());
+        $sink->close();
+
+        set_config('notifytarget', 1, 'tool_muloginas');
+        $this->setUser($user1);
+        $request2 = loginas::create_request($user3->id);
+        $this->setUser(null);
+        [$targetuser, $request, $user] = loginas::validate_request($request2->token);
+        $sink = $this->redirectMessages();
+        loginas::log_in_as($targetuser, $request, $user);
+        $messages = $sink->get_messages();
+        $sink->close();
+
+        $this->assertCount(1, $messages);
+        $message = reset($messages);
+        $this->assertSame('tool_muloginas', $message->component);
+        $this->assertSame('loginas_notification', $message->eventtype);
+        $this->assertSame($user3->id, $message->useridto);
+        $this->assertSame('Real Manager logged in as you', $message->subject);
+        $this->assertStringStartsWith('Real Manager logged in as you at ', $message->fullmessage);
+    }
+
+    public function test_notify_target_language(): void {
+        \tool_mulib\tests\fake_langpack::install('cs');
+
+        $realuser = $this->getDataGenerator()->create_user(['firstname' => 'Real', 'lastname' => 'Manager']);
+        $targetuser = $this->getDataGenerator()->create_user(['lang' => 'cs']);
+
+        $sink = $this->redirectMessages();
+        loginas::notify_target($targetuser, $realuser);
+        $messages = $sink->get_messages();
+        $sink->close();
+
+        $this->assertCount(1, $messages);
+        $message = reset($messages);
+        $this->assertSame('Uživatel Real Manager se přihlásil jako vy', $message->subject);
+        $this->assertSame('en', current_language());
+    }
+
     public function test_cron_cleanup(): void {
         global $DB;
 
