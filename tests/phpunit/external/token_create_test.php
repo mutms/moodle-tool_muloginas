@@ -76,4 +76,27 @@ final class token_create_test extends \advanced_testcase {
             $this->assertSame('Invalid parameter value detected (Cannot log-in-as given user)', $ex->getMessage());
         }
     }
+
+    public function test_execute_user_context(): void {
+        $manager = $this->getDataGenerator()->create_user();
+        $user1 = $this->getDataGenerator()->create_user();
+        $user2 = $this->getDataGenerator()->create_user();
+        $usercontext1 = \context_user::instance($user1->id);
+
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/muloginas:loginas', CAP_ALLOW, $roleid, $usercontext1);
+        role_assign($roleid, $manager->id, $usercontext1->id);
+
+        $this->setUser($manager);
+        $result = token_create::execute($user1->id);
+        $this->assertSame(40, strlen($result['token']));
+
+        try {
+            token_create::execute($user2->id);
+            $this->fail('exception expected');
+        } catch (\core\exception\moodle_exception $ex) {
+            $this->assertInstanceOf(\core\exception\invalid_parameter_exception::class, $ex);
+            $this->assertSame('Invalid parameter value detected (Cannot log-in-as given user)', $ex->getMessage());
+        }
+    }
 }

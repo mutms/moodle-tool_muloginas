@@ -30,7 +30,7 @@ $capabilities = [
     'tool/muloginas:loginas' => [
         'captype' => 'write',
         'riskbitmask' => RISK_PERSONAL | RISK_CONFIG | RISK_XSS | RISK_DATALOSS,
-        'contextlevel' => CONTEXT_SYSTEM,
+        'contextlevel' => CONTEXT_USER,
         'archetypes' => [
             'manager' => CAP_ALLOW,
         ],

@@ -72,7 +72,6 @@ final class token_create extends \core_external\external_api {
 
         $context = \context_system::instance();
         self::validate_context($context);
-        require_capability('tool/muloginas:loginas', $context);
 
         if (!PHPUNIT_TEST && $SCRIPT !== '/lib/ajax/service.php') {
             throw new \core\exception\invalid_parameter_exception('Cannot be called from WS');

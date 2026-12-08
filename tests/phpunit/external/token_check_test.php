@@ -86,4 +86,24 @@ final class token_check_test extends \advanced_testcase {
         $result = token_check::execute($token);
         $this->assertSame(3, $result['status']);
     }
+
+    public function test_execute_user_context(): void {
+        $manager = $this->getDataGenerator()->create_user();
+        $user1 = $this->getDataGenerator()->create_user();
+        $usercontext1 = \context_user::instance($user1->id);
+
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/muloginas:loginas', CAP_ALLOW, $roleid, $usercontext1);
+        role_assign($roleid, $manager->id, $usercontext1->id);
+
+        $this->setUser($manager);
+        $token = token_create::execute($user1->id)['token'];
+        $result = token_check::execute($token);
+        $this->assertSame(1, $result['status']);
+
+        // Capability removed after token was created.
+        role_unassign($roleid, $manager->id, $usercontext1->id);
+        $result = token_check::execute($token);
+        $this->assertSame(0, $result['status']);
+    }
 }

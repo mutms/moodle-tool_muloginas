@@ -74,6 +74,61 @@ final class loginas_test extends \advanced_testcase {
         $this->assertFalse(loginas::can_loginas($user1));
     }
 
+    public function test_can_loginas_user_context(): void {
+        $manager = $this->getDataGenerator()->create_user();
+        $user1 = $this->getDataGenerator()->create_user();
+        $user2 = $this->getDataGenerator()->create_user();
+        $usercontext1 = \context_user::instance($user1->id);
+
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/muloginas:loginas', CAP_ALLOW, $roleid, $usercontext1);
+        role_assign($roleid, $manager->id, $usercontext1->id);
+
+        $this->setUser($manager);
+        $this->assertTrue(loginas::can_loginas($user1));
+        $this->assertFalse(loginas::can_loginas($user2));
+    }
+
+    public function test_can_loginas_tenant(): void {
+        if (!\core\plugin_manager::instance()->get_plugin_info('tool_mutenancy')) {
+            $this->markTestSkipped('tool_mutenancy is not installed');
+        }
+
+        /** @var \tool_mutenancy_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('tool_mutenancy');
+
+        $tenant1 = $generator->create_tenant();
+        $tenant2 = $generator->create_tenant();
+
+        $user0 = $this->getDataGenerator()->create_user();
+        $user1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
+        $user2 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
+        $manager1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
+        $generator->create_tenant_manager(['tenantid' => $tenant1->id, 'userid' => $manager1->id]);
+
+        $syscontext = \context_system::instance();
+        $globalmanager = $this->getDataGenerator()->create_user();
+        $managerroleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/muloginas:loginas', CAP_ALLOW, $managerroleid, $syscontext);
+        role_assign($managerroleid, $globalmanager->id, $syscontext->id);
+
+        $this->setUser($manager1);
+        $this->assertTrue(loginas::can_loginas($user1));
+        $this->assertFalse(loginas::can_loginas($user2));
+        $this->assertFalse(loginas::can_loginas($user0));
+        $this->assertFalse(loginas::can_loginas($globalmanager));
+
+        $this->setUser($globalmanager);
+        $this->assertTrue(loginas::can_loginas($user0));
+        $this->assertTrue(loginas::can_loginas($user1));
+        $this->assertTrue(loginas::can_loginas($user2));
+        $this->assertTrue(loginas::can_loginas($manager1));
+
+        $this->setUser($user1);
+        $this->assertFalse(loginas::can_loginas($user0));
+        $this->assertFalse(loginas::can_loginas($manager1));
+    }
+
     public function test_create_request(): void {
         $user1 = $this->getDataGenerator()->create_user();
         $user2 = $this->getDataGenerator()->create_user();

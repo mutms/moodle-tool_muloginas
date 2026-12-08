@@ -80,7 +80,6 @@ final class token_check extends \core_external\external_api {
 
         $context = \context_system::instance();
         self::validate_context($context);
-        require_capability('tool/muloginas:loginas', $context);
 
         if (!PHPUNIT_TEST && $SCRIPT !== '/lib/ajax/service.php') {
             throw new \core\exception\invalid_parameter_exception('Cannot be called from WS');
@@ -88,6 +87,11 @@ final class token_check extends \core_external\external_api {
 
         $token = $DB->get_record('tool_muloginas_request', ['token' => $token]);
         if (!$token || $token->userid != $USER->id) {
+            return ['status' => self::STATUS_ERROR];
+        }
+
+        $usercontext = \context_user::instance($token->targetuserid, IGNORE_MISSING);
+        if (!$usercontext || !has_capability('tool/muloginas:loginas', $usercontext)) {
             return ['status' => self::STATUS_ERROR];
         }
 

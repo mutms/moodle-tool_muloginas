@@ -58,7 +58,7 @@ final class loginas {
             return false;
         }
 
-        if (!has_capability('tool/muloginas:loginas', \context_system::instance())) {
+        if (!has_capability('tool/muloginas:loginas', \context_user::instance($targetuser->id))) {
             return false;
         }
 
