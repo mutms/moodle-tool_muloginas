@@ -272,6 +272,9 @@ final class loginas_test extends \advanced_testcase {
         $_SERVER['HTTP_USER_AGENT'] = 'other browser';
         $this->assertNull(loginas::validate_request($request1->token));
 
+        unset($_SERVER['HTTP_USER_AGENT']);
+        $this->assertNull(loginas::validate_request($request1->token));
+
         $_SERVER['HTTP_USER_AGENT'] = 'some browser';
         $this->assertNotNull(loginas::validate_request($request1->token));
 
@@ -311,6 +314,14 @@ final class loginas_test extends \advanced_testcase {
         $this->assertSame($user2->id, $USER->id);
         $this->assertTrue(\core\session\manager::is_loggedinas());
         $this->assertSame($user1->id, $USER->realuser);
+
+        // Parallel request with the same token must fail.
+        try {
+            loginas::log_in_as($targetuser, $request, $user);
+            $this->fail('exception expected');
+        } catch (\core\exception\coding_exception $ex) {
+            $this->assertStringContainsString('Log-in-as request was already used', $ex->getMessage());
+        }
     }
 
     public function test_log_in_as_notification(): void {
@@ -393,8 +404,22 @@ final class loginas_test extends \advanced_testcase {
         $request4->targetsid = 'def';
         $DB->update_record('tool_muloginas_request', $request4);
 
+        // Very old session must be terminated before deleting of the record.
+        $request5 = loginas::create_request($user2->id);
+        $request5->timecreated = time() - (DAYSECS * 4);
+        $request5->timeused = time() - (DAYSECS * 4) + 3;
+        $request5->targetsid = 'abc';
+        $DB->update_record('tool_muloginas_request', $request5);
+        $DB->insert_record('sessions', (object)[
+            'state' => 0, 'sid' => 'abc', 'userid' => $user2->id, 'sessdata' => null,
+            'timecreated' => $request5->timeused, 'timemodified' => time(),
+            'firstip' => '10.0.0.1', 'lastip' => '10.0.0.1',
+        ]);
+
         loginas::cron_cleanup();
 
+        $this->assertFalse($DB->record_exists('tool_muloginas_request', ['id' => $request5->id]));
+        $this->assertFalse($DB->record_exists('sessions', ['sid' => 'abc']));
         $this->assertTrue($DB->record_exists('tool_muloginas_request', ['id' => $request1->id]));
         $this->assertFalse($DB->record_exists('tool_muloginas_request', ['id' => $request2->id]));
         $this->assertTrue($DB->record_exists('tool_muloginas_request', ['id' => $request3->id]));

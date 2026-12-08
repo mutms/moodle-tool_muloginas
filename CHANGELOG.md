@@ -21,3 +21,6 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 ### Fixed
 
 - log out from Incognito window did not terminate the log-in-as session, regression caused by MDL-84662 in Moodle 5.3.1
+- Log in as popup did not open for users with backslash at the end of their name
+- log-in-as tokens could be used twice by parallel requests
+- cleanup task could delete records of very old log-in-as sessions without terminating them

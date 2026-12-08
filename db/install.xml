@@ -14,7 +14,7 @@
         <FIELD NAME="useragent" TYPE="char" LENGTH="1333" NOTNULL="true" SEQUENCE="false" COMMENT="Browser info"/>
         <FIELD NAME="targetuserid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="User who was logged-in-as"/>
         <FIELD NAME="timeused" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="When was the token used, only one attempt allowed"/>
-        <FIELD NAME="targetsid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Session id of the log-in-as session"/>
+        <FIELD NAME="targetsid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false" COMMENT="Session id of the log-in-as session, temporary claim marker during log in"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>

@@ -40,7 +40,7 @@ require(['tool_muloginas/popup'],
     function(Popup) {
         Popup.init({
             targetuserid: {{targetuserid}},
-            targetuser: '{{targetuser}}',
+            targetuser: {{#quote}}{{targetuser}}{{/quote}},
             uniqueid: 'tool_muloginas_loginas'
         });
     }

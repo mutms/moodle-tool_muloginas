@@ -28,3 +28,11 @@ Feature: Test Log in as via Incognito window
     And I am on site homepage
     And I should not see "Student 1"
     And "Log in" "button" should exist
+
+  Scenario: Log in as popup works with special characters in user name
+    Given the following "users" exist:
+      | username | firstname | lastname | email                |
+      | student3 | Back \    | O'Brien\ | student3@example.com |
+    And I am on the "student3" "user > profile" page logged in as manager1
+    When I click on "Log in as (via new Incognito window)" "button"
+    Then I should see "Back \ O'Brien" in the ".modal-title" "css_element"

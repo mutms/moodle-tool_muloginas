@@ -191,7 +191,8 @@ final class loginas {
             return null;
         }
 
-        if ($request->useragent !== $_SERVER['HTTP_USER_AGENT']) {
+        $useragent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+        if ($useragent === '' || $request->useragent !== $useragent) {
             return null;
         }
 
@@ -231,7 +232,16 @@ final class loginas {
         $targetuserid = $targetuser->id;
         $realuserid = $user->id;
 
-        $DB->set_field('tool_muloginas_request', 'timeused', time(), ['id' => $request->id]);
+        // Make sure the token cannot be used twice by parallel requests,
+        // the update of one row is atomic, the marker tells us which request won.
+        $marker = 'claim_' . random_string(20);
+        $sql = "UPDATE {tool_muloginas_request}
+                   SET timeused = :now, targetsid = :marker
+                 WHERE id = :id AND timeused IS NULL";
+        $DB->execute($sql, ['now' => time(), 'marker' => $marker, 'id' => $request->id]);
+        if ($DB->get_field('tool_muloginas_request', 'targetsid', ['id' => $request->id]) !== $marker) {
+            throw new \core\exception\coding_exception('Log-in-as request was already used');
+        }
 
         ignore_user_abort(true);
 
@@ -409,11 +419,6 @@ final class loginas {
         $params = ['cutoff' => time() - HOURSECS];
         $DB->delete_records_select('tool_muloginas_request', $select, $params);
 
-        // Delete records of very old log-in-as sessions.
-        $select = "timeused < :cutoff";
-        $params = ['cutoff' => time() - DAYSECS * 3];
-        $DB->delete_records_select('tool_muloginas_request', $select, $params);
-
         // Terminate sessions that are more than a day old.
         $select = "targetsid IS NOT NULL AND timeused < :cutoff ";
         $params = ['cutoff' => time() - DAYSECS];
@@ -423,5 +428,10 @@ final class loginas {
             $DB->delete_records('tool_muloginas_request', ['id' => $session->id]);
         }
         $rs->close();
+
+        // Delete records of very old used tokens without sessions.
+        $select = "timeused < :cutoff";
+        $params = ['cutoff' => time() - DAYSECS * 3];
+        $DB->delete_records_select('tool_muloginas_request', $select, $params);
     }
 }
