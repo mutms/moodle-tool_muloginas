@@ -24,3 +24,4 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 - Log in as popup did not open for users with backslash at the end of their name
 - log-in-as tokens could be used twice by parallel requests
 - cleanup task could delete records of very old log-in-as sessions without terminating them
+- privacy provider did not mention short-lived log-in-as requests
