@@ -32,4 +32,4 @@ $plugin->version = 2026091903;
 $plugin->requires = 2024100700;
 $plugin->supported = [405, 405];
 $plugin->incompatible = 500;
-$plugin->release = 'v4.5.17.01';
+$plugin->release = 'v4.5.17.01+';
