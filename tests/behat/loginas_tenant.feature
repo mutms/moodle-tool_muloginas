@@ -1,7 +1,7 @@
 @tool @tool_muloginas @tool_mutenancy @MuTMS @javascript
 Feature: Test Log in as via Incognito window in tenants
   Background:
-    Given unnecessary Admin bookmarks block gets deleted
+    Given the "tool_mutenancy" plugin is installed
     And the following "tool_mutenancy > tenants" exist:
       | name     | idnumber | sitefullname     | siteshortname | archived |
       | Tenant 1 | TEN1     | Tent Site full 1 | TSS1          | 0        |
@@ -67,6 +67,8 @@ Feature: Test Log in as via Incognito window in tenants
     Given the following "role capabilities" exist:
       | role          | tool/muloginas:loginas |
       | tenantmanager | allow                  |
-    When I use "manager1" to log in as "student1"
+    And I am on the "student1" "user > profile" page logged in as manager1
+    When I click on "Log in as (via new Incognito window)" "button"
+    And I open the Log in as link in a new Incognito window
     And I click on "#user-menu-toggle" "css_element"
     Then I should see "You are logged in as Prvni Student" in the "#usernavigation" "css_element"

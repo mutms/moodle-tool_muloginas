@@ -361,6 +361,9 @@ final class loginas_test extends \advanced_testcase {
     }
 
     public function test_notify_target_language(): void {
+        if (!\core\plugin_manager::instance()->get_plugin_info('tool_mulib')) {
+            $this->markTestSkipped('tool_mulib is not installed');
+        }
         \tool_mulib\tests\fake_langpack::install('cs');
 
         $realuser = $this->getDataGenerator()->create_user(['firstname' => 'Real', 'lastname' => 'Manager']);
