@@ -16,6 +16,25 @@ and avoiding the need to log back in afterwards.
 * Incognito mode isolates the "Log in as" session from normal LMS use
 * Unlike standard Moodle™ LMS, users can be notified when somebody logs in as them
 
+## Permissions
+
+* `tool/muloginas:loginas` allows log in as any user except site admins when granted at system level
+* Users cannot log in as users with dangerous system level permissions that they do not have themselves,
+  such as site configuration, role management or editing of user accounts
+* Individual users can be protected by prohibiting the capability in their user context,
+  for example for the Manager role; this does not apply to site admins
+
+> **Tip:** Remove the standard `moodle/user:loginas` capability from all roles to improve security,
+> especially when notifications are enabled — otherwise users with that capability can still use
+> the standard "Log in as" without notifying the target user or respecting the protection of individual users.
+
+## Multi-tenancy
+
+* The capability can be added to the Tenant manager role to allow log in as members of their tenant,
+  it is not granted to tenant managers by default
+* Users with the capability below system level can log in as members of tenants only, never as global users
+* Tenant members can log in as members of their own tenant only
+
 ## Known limitations
 
 * In Safari, "Open in New Private Window" is only available when already in a private window

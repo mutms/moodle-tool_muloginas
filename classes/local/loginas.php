@@ -35,6 +35,22 @@ final class loginas {
     public const COOKIE_NAME = 'TOOL_MULOGINAS_INCOGNITO';
 
     /**
+     * Capabilities that must not be gained at system level via log-in-as.
+     *
+     * Capabilities that are not defined (for example from missing plugins) are ignored.
+     */
+    public const DANGEROUS_CAPABILITIES = [
+        'moodle/site:config',
+        'moodle/role:manage',
+        'moodle/role:assign',
+        'moodle/role:override',
+        'moodle/user:create',
+        'moodle/user:update',
+        'moodle/user:delete',
+        'tool/mutenancy:admin',
+    ];
+
+    /**
      * Can current user Log-in-as given user?
      *
      * @param stdClass $targetuser
@@ -43,14 +59,7 @@ final class loginas {
     public static function can_loginas(stdClass $targetuser): bool {
         global $USER;
 
-        if (!$targetuser->id || isguestuser($targetuser)) {
-            return false;
-        }
-        if ($targetuser->deleted || !$targetuser->confirmed) {
-            return false;
-        }
-
-        if ($targetuser->id == $USER->id || is_siteadmin($targetuser->id)) {
+        if (!isloggedin() || isguestuser()) {
             return false;
         }
 
@@ -58,8 +67,65 @@ final class loginas {
             return false;
         }
 
-        if (!has_capability('tool/muloginas:loginas', \context_user::instance($targetuser->id))) {
+        return self::is_target_allowed($USER, $targetuser);
+    }
+
+    /**
+     * Is user allowed to log in as target user?
+     *
+     * Users with the capability only below system level may log in as members
+     * of tenants only, tenant members only as members of their own tenant.
+     * Nobody except site admins may gain dangerous capabilities at system level.
+     *
+     * @param stdClass $user real user
+     * @param stdClass $targetuser
+     * @return bool
+     */
+    public static function is_target_allowed(stdClass $user, stdClass $targetuser): bool {
+        if (!$targetuser->id || isguestuser($targetuser)) {
             return false;
+        }
+        if ($targetuser->deleted || !$targetuser->confirmed) {
+            return false;
+        }
+        if ($user->deleted || $user->suspended) {
+            return false;
+        }
+        if ($targetuser->id == $user->id || is_siteadmin($targetuser->id)) {
+            return false;
+        }
+
+        if (!has_capability('tool/muloginas:loginas', \context_user::instance($targetuser->id), $user)) {
+            return false;
+        }
+
+        if (is_siteadmin($user->id)) {
+            return true;
+        }
+
+        $syscontext = \context_system::instance();
+
+        if (!has_capability('tool/muloginas:loginas', $syscontext, $user)) {
+            if (!class_exists(\tool_mutenancy\local\tenancy::class) || !\tool_mutenancy\local\tenancy::is_active()) {
+                return false;
+            }
+            $targettenantid = \tool_mutenancy\local\tenancy::get_user_tenantid($targetuser->id);
+            if (!$targettenantid) {
+                return false;
+            }
+            $usertenantid = \tool_mutenancy\local\tenancy::get_user_tenantid($user->id);
+            if ($usertenantid && $usertenantid != $targettenantid) {
+                return false;
+            }
+        }
+
+        foreach (self::DANGEROUS_CAPABILITIES as $capability) {
+            if (!get_capability_info($capability)) {
+                continue;
+            }
+            if (has_capability($capability, $syscontext, $targetuser) && !has_capability($capability, $syscontext, $user)) {
+                return false;
+            }
         }
 
         return true;
@@ -144,6 +210,11 @@ final class loginas {
             return null;
         }
 
+        // Permissions might have changed since the token was created.
+        if (!self::is_target_allowed($user, $targetuser)) {
+            return null;
+        }
+
         return [$targetuser, $request, $user];
     }
 
@@ -197,6 +268,16 @@ final class loginas {
         setcookie(self::COOKIE_NAME, '1', time() + DAYSECS, $CFG->sessioncookiepath, $CFG->sessioncookiedomain, $cookiesecure, $CFG->cookiehttponly);
 
         \core\notification::add($message, \core\output\notification::NOTIFY_SUCCESS);
+    }
+
+    /**
+     * Do not give log-in-as capability to tenant managers by default.
+     *
+     * @param \tool_mutenancy\hook\tenant_manager_capabilities $hook
+     * @return void
+     */
+    public static function callback_tenant_manager_capabilities(\tool_mutenancy\hook\tenant_manager_capabilities $hook): void {
+        $hook->remove_capability('tool/muloginas:loginas');
     }
 
     /**

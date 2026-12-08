@@ -39,6 +39,30 @@ final class loginas_test extends \advanced_testcase {
         $this->resetAfterTest();
     }
 
+    /**
+     * Create user with log-in-as capability at system level.
+     *
+     * @param array $record
+     * @return \stdClass
+     */
+    protected function create_system_loginas_user(array $record = []): \stdClass {
+        $syscontext = \context_system::instance();
+        $user = $this->getDataGenerator()->create_user($record);
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/muloginas:loginas', CAP_ALLOW, $roleid, $syscontext);
+        role_assign($roleid, $user->id, $syscontext->id);
+        return $user;
+    }
+
+    /**
+     * Skip test if multi-tenancy is not available.
+     */
+    protected function require_mutenancy(): void {
+        if (!\core\plugin_manager::instance()->get_plugin_info('tool_mutenancy')) {
+            $this->markTestSkipped('tool_mutenancy is not installed');
+        }
+    }
+
     public function test_can_loginas(): void {
         $syscontext = \context_system::instance();
 
@@ -75,6 +99,8 @@ final class loginas_test extends \advanced_testcase {
     }
 
     public function test_can_loginas_user_context(): void {
+        $syscontext = \context_system::instance();
+
         $manager = $this->getDataGenerator()->create_user();
         $user1 = $this->getDataGenerator()->create_user();
         $user2 = $this->getDataGenerator()->create_user();
@@ -84,18 +110,53 @@ final class loginas_test extends \advanced_testcase {
         assign_capability('tool/muloginas:loginas', CAP_ALLOW, $roleid, $usercontext1);
         role_assign($roleid, $manager->id, $usercontext1->id);
 
+        // Capability below system level is not enough for global users.
         $this->setUser($manager);
-        $this->assertTrue(loginas::can_loginas($user1));
+        $this->assertFalse(loginas::can_loginas($user1));
         $this->assertFalse(loginas::can_loginas($user2));
+
+        // Prohibit in user context protects the user.
+        $globalmanager = $this->create_system_loginas_user();
+        $this->setUser($globalmanager);
+        $this->assertTrue(loginas::can_loginas($user1));
+        $this->assertTrue(loginas::can_loginas($user2));
+        $managerroleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/muloginas:loginas', CAP_PROHIBIT, $managerroleid, $usercontext1);
+        role_assign($managerroleid, $globalmanager->id, $syscontext->id);
+        $this->assertFalse(loginas::can_loginas($user1));
+        $this->assertTrue(loginas::can_loginas($user2));
+    }
+
+    public function test_can_loginas_dangerous_capabilities(): void {
+        $syscontext = \context_system::instance();
+
+        $globalmanager = $this->create_system_loginas_user();
+        $user1 = $this->getDataGenerator()->create_user();
+        $user2 = $this->getDataGenerator()->create_user();
+
+        $editorroleid = $this->getDataGenerator()->create_role();
+        assign_capability('moodle/user:update', CAP_ALLOW, $editorroleid, $syscontext);
+        role_assign($editorroleid, $user1->id, $syscontext->id);
+
+        $this->setUser($globalmanager);
+        $this->assertFalse(loginas::can_loginas($user1));
+        $this->assertTrue(loginas::can_loginas($user2));
+
+        // The same capabilities are fine.
+        role_assign($editorroleid, $globalmanager->id, $syscontext->id);
+        $this->assertTrue(loginas::can_loginas($user1));
+
+        // Site admins skip the checks.
+        $this->setAdminUser();
+        $this->assertTrue(loginas::can_loginas($user1));
     }
 
     public function test_can_loginas_tenant(): void {
-        if (!\core\plugin_manager::instance()->get_plugin_info('tool_mutenancy')) {
-            $this->markTestSkipped('tool_mutenancy is not installed');
-        }
+        $this->require_mutenancy();
 
         /** @var \tool_mutenancy_generator $generator */
         $generator = $this->getDataGenerator()->get_plugin_generator('tool_mutenancy');
+        $syscontext = \context_system::instance();
 
         $tenant1 = $generator->create_tenant();
         $tenant2 = $generator->create_tenant();
@@ -103,20 +164,31 @@ final class loginas_test extends \advanced_testcase {
         $user0 = $this->getDataGenerator()->create_user();
         $user1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
         $user2 = $this->getDataGenerator()->create_user(['tenantid' => $tenant2->id]);
+        $user3 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
         $manager1 = $this->getDataGenerator()->create_user(['tenantid' => $tenant1->id]);
         $generator->create_tenant_manager(['tenantid' => $tenant1->id, 'userid' => $manager1->id]);
+        $manager0 = $this->getDataGenerator()->create_user();
+        $generator->create_tenant_manager(['tenantid' => $tenant1->id, 'userid' => $manager0->id]);
+        $globalmanager = $this->create_system_loginas_user();
 
-        $syscontext = \context_system::instance();
-        $globalmanager = $this->getDataGenerator()->create_user();
-        $managerroleid = $this->getDataGenerator()->create_role();
-        assign_capability('tool/muloginas:loginas', CAP_ALLOW, $managerroleid, $syscontext);
-        role_assign($managerroleid, $globalmanager->id, $syscontext->id);
+        // Tenant managers do not have the capability by default.
+        $this->setUser($manager1);
+        $this->assertFalse(loginas::can_loginas($user1));
+
+        $tenantmanagerrole = \tool_mutenancy\local\manager::get_role();
+        assign_capability('tool/muloginas:loginas', CAP_ALLOW, $tenantmanagerrole->id, $syscontext);
 
         $this->setUser($manager1);
         $this->assertTrue(loginas::can_loginas($user1));
         $this->assertFalse(loginas::can_loginas($user2));
         $this->assertFalse(loginas::can_loginas($user0));
         $this->assertFalse(loginas::can_loginas($globalmanager));
+
+        // Global user as tenant manager.
+        $this->setUser($manager0);
+        $this->assertTrue(loginas::can_loginas($user1));
+        $this->assertFalse(loginas::can_loginas($user2));
+        $this->assertFalse(loginas::can_loginas($user0));
 
         $this->setUser($globalmanager);
         $this->assertTrue(loginas::can_loginas($user0));
@@ -127,6 +199,30 @@ final class loginas_test extends \advanced_testcase {
         $this->setUser($user1);
         $this->assertFalse(loginas::can_loginas($user0));
         $this->assertFalse(loginas::can_loginas($manager1));
+
+        // Tenant members cannot log in as members of other tenants.
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('tool/muloginas:loginas', CAP_ALLOW, $roleid, $syscontext);
+        role_assign($roleid, $user3->id, \context_user::instance($user2->id)->id);
+        role_assign($roleid, $user3->id, \context_user::instance($user1->id)->id);
+        $this->setUser($user3);
+        $this->assertFalse(loginas::can_loginas($user2));
+        $this->assertTrue(loginas::can_loginas($user1));
+
+        // Tenant members with dangerous capabilities at system level are protected.
+        $editorroleid = $this->getDataGenerator()->create_role();
+        assign_capability('moodle/user:update', CAP_ALLOW, $editorroleid, $syscontext);
+        role_assign($editorroleid, $user1->id, $syscontext->id);
+        $this->setUser($manager1);
+        $this->assertFalse(loginas::can_loginas($user1));
+    }
+
+    public function test_callback_tenant_manager_capabilities(): void {
+        $this->require_mutenancy();
+
+        $capabilities = \tool_mutenancy\local\manager::get_default_capabilities();
+        $this->assertArrayNotHasKey('tool/muloginas:loginas', $capabilities);
+        $this->assertArrayHasKey('tool/mutenancy:memberupdate', $capabilities);
     }
 
     public function test_create_request(): void {
@@ -152,7 +248,7 @@ final class loginas_test extends \advanced_testcase {
 
         $_SERVER['HTTP_USER_AGENT'] = 'some browser';
 
-        $user1 = $this->getDataGenerator()->create_user();
+        $user1 = $this->create_system_loginas_user();
         $user2 = $this->getDataGenerator()->create_user();
         $user3 = $this->getDataGenerator()->create_user();
 
@@ -179,6 +275,19 @@ final class loginas_test extends \advanced_testcase {
         $_SERVER['HTTP_USER_AGENT'] = 'some browser';
         $this->assertNotNull(loginas::validate_request($request1->token));
 
+        // Permissions are checked again.
+        $editorroleid = $this->getDataGenerator()->create_role();
+        assign_capability('moodle/user:update', CAP_ALLOW, $editorroleid, \context_system::instance());
+        role_assign($editorroleid, $user2->id, \context_system::instance()->id);
+        $this->assertNull(loginas::validate_request($request1->token));
+        role_unassign($editorroleid, $user2->id, \context_system::instance()->id);
+        $this->assertNotNull(loginas::validate_request($request1->token));
+
+        $DB->set_field('user', 'suspended', 1, ['id' => $user1->id]);
+        $this->assertNull(loginas::validate_request($request1->token));
+        $DB->set_field('user', 'suspended', 0, ['id' => $user1->id]);
+        $this->assertNotNull(loginas::validate_request($request1->token));
+
         $DB->set_field('tool_muloginas_request', 'timeused', time(), ['id' => $request->id]);
         $this->assertNull(loginas::validate_request($request1->token));
     }
@@ -188,7 +297,7 @@ final class loginas_test extends \advanced_testcase {
 
         $_SERVER['HTTP_USER_AGENT'] = 'some browser';
 
-        $user1 = $this->getDataGenerator()->create_user();
+        $user1 = $this->create_system_loginas_user();
         $user2 = $this->getDataGenerator()->create_user();
         $user3 = $this->getDataGenerator()->create_user();
 
@@ -207,7 +316,7 @@ final class loginas_test extends \advanced_testcase {
     public function test_log_in_as_notification(): void {
         $_SERVER['HTTP_USER_AGENT'] = 'some browser';
 
-        $user1 = $this->getDataGenerator()->create_user(['firstname' => 'Real', 'lastname' => 'Manager']);
+        $user1 = $this->create_system_loginas_user(['firstname' => 'Real', 'lastname' => 'Manager']);
         $user2 = $this->getDataGenerator()->create_user();
         $user3 = $this->getDataGenerator()->create_user();
 

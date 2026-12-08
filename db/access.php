@@ -27,6 +27,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
+    // Log in as via Incognito window, user context level is required for multi-tenancy and per-user prohibits.
+    // Below system level it allows log in as tenant members only, see README.md for details.
     'tool/muloginas:loginas' => [
         'captype' => 'write',
         'riskbitmask' => RISK_PERSONAL | RISK_CONFIG | RISK_XSS | RISK_DATALOSS,

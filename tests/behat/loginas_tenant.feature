@@ -22,8 +22,15 @@ Feature: Test Log in as via Incognito window in tenants
       | user     | role    | contextlevel | reference |
       | manager0 | manager | System       |           |
 
-  Scenario: Tenant manager can Log in as members of own tenant only
+  Scenario: Tenant manager cannot Log in as by default
     Given I am on the "student1" "user > profile" page logged in as manager1
+    Then I should not see "Log in as (via new Incognito window)"
+
+  Scenario: Tenant manager can Log in as members of own tenant only
+    Given the following "role capabilities" exist:
+      | role          | tool/muloginas:loginas |
+      | tenantmanager | allow                  |
+    And I am on the "student1" "user > profile" page logged in as manager1
     Then I should see "Log in as (via new Incognito window)"
     And I am on the "student2" "user > profile" page
     And I should not see "Log in as (via new Incognito window)"
@@ -46,7 +53,20 @@ Feature: Test Log in as via Incognito window in tenants
     Given I am on the "manager1" "user > profile" page logged in as student1
     Then I should not see "Log in as (via new Incognito window)"
 
+  Scenario: Tenant manager cannot Log in as tenant member with dangerous permissions
+    Given the following "role capabilities" exist:
+      | role          | tool/muloginas:loginas |
+      | tenantmanager | allow                  |
+    And the following "role assigns" exist:
+      | user     | role    | contextlevel | reference |
+      | student1 | manager | System       |           |
+    When I am on the "student1" "user > profile" page logged in as manager1
+    Then I should not see "Log in as (via new Incognito window)"
+
   Scenario: Tenant manager can Log in as member of own tenant
+    Given the following "role capabilities" exist:
+      | role          | tool/muloginas:loginas |
+      | tenantmanager | allow                  |
     When I use "manager1" to log in as "student1"
     And I click on "#user-menu-toggle" "css_element"
     Then I should see "You are logged in as Prvni Student" in the "#usernavigation" "css_element"
