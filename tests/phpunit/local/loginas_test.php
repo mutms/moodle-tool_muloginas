@@ -295,6 +295,29 @@ final class loginas_test extends \advanced_testcase {
         $this->assertNull(loginas::validate_request($request1->token));
     }
 
+    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
+    public function test_validate_request_unsafe_sso_sharing(): void {
+        $_SERVER['HTTP_USER_AGENT'] = 'some browser';
+
+        $user1 = $this->create_system_loginas_user();
+        $user2 = $this->getDataGenerator()->create_user();
+
+        $this->setUser($user1);
+        $request1 = loginas::create_request($user2->id);
+        $this->setUser(null);
+
+        $this->assertFalse(loginas::is_unsafe_sso_sharing_enabled());
+        $_SERVER['HTTP_USER_AGENT'] = 'other browser';
+        $this->assertNull(loginas::validate_request($request1->token));
+
+        define('TOOL_MULOGINAS_UNSAFE_SSO_SHARING', true);
+        $this->assertTrue(loginas::is_unsafe_sso_sharing_enabled());
+
+        $this->assertNotNull(loginas::validate_request($request1->token));
+        unset($_SERVER['HTTP_USER_AGENT']);
+        $this->assertNotNull(loginas::validate_request($request1->token));
+    }
+
     public function test_log_in_as(): void {
         global $USER;
 

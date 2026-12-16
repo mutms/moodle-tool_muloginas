@@ -191,9 +191,11 @@ final class loginas {
             return null;
         }
 
-        $useragent = $_SERVER['HTTP_USER_AGENT'] ?? '';
-        if ($useragent === '' || $request->useragent !== $useragent) {
-            return null;
+        if (!self::is_unsafe_sso_sharing_enabled()) {
+            $useragent = $_SERVER['HTTP_USER_AGENT'] ?? '';
+            if ($useragent === '' || $request->useragent !== $useragent) {
+                return null;
+            }
         }
 
         $user = $DB->get_record('user', ['id' => $request->userid, 'deleted' => 0]);
@@ -217,6 +219,19 @@ final class loginas {
         }
 
         return [$targetuser, $request, $user];
+    }
+
+    /**
+     * Is browser fingerprint check disabled?
+     *
+     * This is intended for developers only, it allows them to open log-in-as links
+     * in different browsers or on different computers. It is enabled only when
+     * config.php contains: define('TOOL_MULOGINAS_UNSAFE_SSO_SHARING', true);
+     *
+     * @return bool
+     */
+    public static function is_unsafe_sso_sharing_enabled(): bool {
+        return defined('TOOL_MULOGINAS_UNSAFE_SSO_SHARING') && constant('TOOL_MULOGINAS_UNSAFE_SSO_SHARING') === true;
     }
 
     /**

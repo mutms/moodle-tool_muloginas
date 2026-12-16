@@ -9,6 +9,8 @@ The format of this change log follows the advice given at [Keep a CHANGELOG](htt
 ### Added
 
 - Optional notification of target users when somebody logs in as them, disabled by default
+- `TOOL_MULOGINAS_UNSAFE_SSO_SHARING` config.php constant for developers allows using log-in-as links
+  in different browsers or on different computers
 
 ### Changed
 
